@@ -202,6 +202,7 @@ fn modify(old: Seal<'_, ArchivedSimulateObject>, new: ArchivableSimulateObject) 
                 speed,
                 accuracy,
                 flashlight,
+                reading,
                 effective_miss_count,
                 speed_deviation,
                 combo_based_estimated_miss_count: _,
@@ -218,6 +219,8 @@ fn modify(old: Seal<'_, ArchivedSimulateObject>, new: ArchivableSimulateObject) 
                 aim_difficult_slider_count,
                 speed_difficulty,
                 speed_note_count,
+                reading_difficulty,
+                reading_difficult_note_count,
                 slider_factor,
                 aim_difficult_strain_count,
                 speed_difficult_strain_count,
@@ -233,6 +236,7 @@ fn modify(old: Seal<'_, ArchivedSimulateObject>, new: ArchivableSimulateObject) 
             *speed = perf.speed.into();
             *accuracy = perf.accuracy.into();
             *flashlight = perf.flashlight.into();
+            *reading = perf.reading.into();
             *effective_miss_count = perf.effective_miss_count.into();
 
             if let Some(mut old_speed_deviation) =
@@ -252,6 +256,8 @@ fn modify(old: Seal<'_, ArchivedSimulateObject>, new: ArchivableSimulateObject) 
             *aim_difficult_strain_count = diff.aim_difficult_strain_count.into();
             *speed_difficulty = diff.speed_difficulty.into();
             *speed_note_count = diff.speed_note_count.into();
+            *reading_difficulty = diff.reading_difficulty.into();
+            *reading_difficult_note_count = diff.reading_difficult_note_count.into();
             *speed_difficult_strain_count = diff.speed_difficult_strain_count.into();
             *flashlight_difficulty = diff
                 .flashlight_difficulty
@@ -279,6 +285,10 @@ fn modify(old: Seal<'_, ArchivedSimulateObject>, new: ArchivableSimulateObject) 
                 star_rating,
                 max_combo,
                 rhythm_difficulty,
+                mechanical_difficulty,
+                reading_difficulty,
+                colour_difficulty,
+                stamina_difficulty,
                 mono_stamina_factor,
                 consistency_factor,
             } = old_diff;
@@ -299,6 +309,10 @@ fn modify(old: Seal<'_, ArchivedSimulateObject>, new: ArchivableSimulateObject) 
             *star_rating = diff.star_rating.into();
             *max_combo = diff.max_combo.into();
             *rhythm_difficulty = diff.rhythm_difficulty.into();
+            *mechanical_difficulty = diff.mechanical_difficulty.into();
+            *reading_difficulty = diff.reading_difficulty.into();
+            *colour_difficulty = diff.colour_difficulty.into();
+            *stamina_difficulty = diff.stamina_difficulty.into();
             *mono_stamina_factor = diff.mono_stamina_factor.into();
             *consistency_factor = diff.consistency_factor.into();
         }

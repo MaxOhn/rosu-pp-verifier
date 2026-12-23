@@ -1,0 +1,3 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running `C:/Users/Administrator/.cargo/target\debug\rosu-pp-verifier.exe loaded --minutes 10`
+Done: 325523/6806433 (4.7826)%

@@ -90,6 +90,7 @@ impl AssertEq<OsuPerformanceAttributes, OsuDifficultyAttributes>
             speed,
             accuracy,
             flashlight,
+            reading,
             effective_miss_count,
             speed_deviation,
             combo_based_estimated_miss_count: _,
@@ -106,6 +107,8 @@ impl AssertEq<OsuPerformanceAttributes, OsuDifficultyAttributes>
             aim_difficult_slider_count,
             speed_difficulty,
             speed_note_count,
+            reading_difficulty,
+            reading_difficult_note_count,
             slider_factor,
             aim_difficult_strain_count,
             speed_difficult_strain_count,
@@ -153,6 +156,16 @@ impl AssertEq<OsuPerformanceAttributes, OsuDifficultyAttributes>
             )?;
         }
         assert_eq_f64(
+            &self.difficulty.reading,
+            *reading_difficulty,
+            "reading_difficulty",
+        )?;
+        assert_eq_f64(
+            &self.difficulty.reading_difficult_note_count,
+            *reading_difficult_note_count,
+            "reading_difficult_note_count",
+        )?;
+        assert_eq_f64(
             &self.difficulty.slider_factor,
             *slider_factor,
             "slider_factor",
@@ -168,6 +181,7 @@ impl AssertEq<OsuPerformanceAttributes, OsuDifficultyAttributes>
         assert_eq_f64(&self.pp_aim, *aim, "pp_aim")?;
         assert_eq_f64(&self.pp_flashlight, *flashlight, "pp_flashlight")?;
         assert_eq_f64(&self.pp_speed, *speed, "pp_speed")?;
+        assert_eq_f64(&self.pp_reading, *reading, "reading")?;
         assert_eq_f64(
             &self.effective_miss_count,
             *effective_miss_count,
@@ -196,6 +210,7 @@ impl AssertEq<ArchivedOsuPerformanceAttributes, ArchivedOsuDifficultyAttributes>
             speed,
             accuracy,
             flashlight,
+            reading,
             effective_miss_count,
             speed_deviation,
             combo_based_estimated_miss_count: _,
@@ -212,6 +227,8 @@ impl AssertEq<ArchivedOsuPerformanceAttributes, ArchivedOsuDifficultyAttributes>
             aim_difficult_slider_count,
             speed_difficulty,
             speed_note_count,
+            reading_difficulty,
+            reading_difficult_note_count,
             slider_factor,
             aim_difficult_strain_count,
             speed_difficult_strain_count,
@@ -271,6 +288,16 @@ impl AssertEq<ArchivedOsuPerformanceAttributes, ArchivedOsuDifficultyAttributes>
             )?;
         }
         assert_eq_f64(
+            &self.difficulty.reading,
+            reading_difficulty.to_native(),
+            "reading_difficulty",
+        )?;
+        assert_eq_f64(
+            &self.difficulty.reading_difficult_note_count,
+            reading_difficult_note_count.to_native(),
+            "reading_difficult_note_count",
+        )?;
+        assert_eq_f64(
             &self.difficulty.slider_factor,
             slider_factor.to_native(),
             "slider_factor",
@@ -286,6 +313,7 @@ impl AssertEq<ArchivedOsuPerformanceAttributes, ArchivedOsuDifficultyAttributes>
         assert_eq_f64(&self.pp_aim, aim.to_native(), "pp_aim")?;
         assert_eq_f64(&self.pp_flashlight, flashlight.to_native(), "pp_flashlight")?;
         assert_eq_f64(&self.pp_speed, speed.to_native(), "pp_speed")?;
+        assert_eq_f64(&self.pp_reading, reading.to_native(), "reading")?;
         assert_eq_f64(
             &self.effective_miss_count,
             effective_miss_count.to_native(),
@@ -320,6 +348,10 @@ impl AssertEq<TaikoPerformanceAttributes, TaikoDifficultyAttributes>
             star_rating,
             max_combo,
             rhythm_difficulty,
+            mechanical_difficulty,
+            reading_difficulty,
+            colour_difficulty,
+            stamina_difficulty,
             mono_stamina_factor,
             consistency_factor,
         } = diff;
@@ -340,6 +372,26 @@ impl AssertEq<TaikoPerformanceAttributes, TaikoDifficultyAttributes>
             &self.difficulty.consistency_factor,
             *consistency_factor,
             "consistency_factor",
+        )?;
+        assert_eq_f64(
+            &self.difficulty.mechanical_difficulty,
+            *mechanical_difficulty,
+            "mechanical_difficulty",
+        )?;
+        assert_eq_f64(
+            &self.difficulty.reading,
+            *reading_difficulty,
+            "reading_difficulty",
+        )?;
+        assert_eq_f64(
+            &self.difficulty.color,
+            *colour_difficulty,
+            "colour_difficulty",
+        )?;
+        assert_eq_f64(
+            &self.difficulty.stamina,
+            *stamina_difficulty,
+            "stamina_difficulty",
         )?;
 
         assert_eq_f64(&self.pp_difficulty, *difficulty, "difficulty")?;
@@ -374,6 +426,10 @@ impl AssertEq<ArchivedTaikoPerformanceAttributes, ArchivedTaikoDifficultyAttribu
             star_rating,
             max_combo,
             rhythm_difficulty,
+            mechanical_difficulty,
+            reading_difficulty,
+            colour_difficulty,
+            stamina_difficulty,
             mono_stamina_factor,
             consistency_factor,
         } = diff;
@@ -402,6 +458,26 @@ impl AssertEq<ArchivedTaikoPerformanceAttributes, ArchivedTaikoDifficultyAttribu
             &self.difficulty.consistency_factor,
             consistency_factor.to_native(),
             "consistency_factor",
+        )?;
+        assert_eq_f64(
+            &self.difficulty.mechanical_difficulty,
+            mechanical_difficulty.to_native(),
+            "mechanical_difficulty",
+        )?;
+        assert_eq_f64(
+            &self.difficulty.reading,
+            reading_difficulty.to_native(),
+            "reading_difficulty",
+        )?;
+        assert_eq_f64(
+            &self.difficulty.color,
+            colour_difficulty.to_native(),
+            "colour_difficulty",
+        )?;
+        assert_eq_f64(
+            &self.difficulty.stamina,
+            stamina_difficulty.to_native(),
+            "stamina_difficulty",
         )?;
 
         assert_eq_f64(&self.pp_difficulty, difficulty.to_native(), "difficulty")?;

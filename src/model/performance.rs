@@ -4,6 +4,7 @@ define_attrs! {
         pub speed: f64,
         pub accuracy: f64,
         pub flashlight: f64,
+        pub reading: f64,
         pub effective_miss_count: f64,
         pub speed_deviation: f64??,
         pub combo_based_estimated_miss_count: f64,

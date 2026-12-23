@@ -199,8 +199,14 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
     } else if score.mode == 0 && score.data.mods.contains_random() {
         // rosu-pp does not handle the random mod in osu!standard
         return false;
-    } else if score.mode == 0 && score.lazer && score.data.mods.contains_classic() {
-        // osu-tools doesn't handle CL lazer scores correctly
+    } else if score.mode == 0 && score.data.mods.contains_classic() {
+        // Skip all osu!standard scores with the Classic mod.
+        //
+        // Classic (ModClassic, acronym "CL") only exists in lazer (~2024+),
+        // so stable-era plays can never have it. The server's legacy -> new
+        // score migration appends CL to every migrated legacy score, which
+        // makes these rows invalid as sim input. Additionally, osu-tools'
+        // CL handling is unreliable, so the mismatch is expected either way.
         return false;
     } else if score.mode == 3 && score.data.mods.contains_invert() {
         // rosu-pp does not handle the invert mod in osu!mania
