@@ -196,11 +196,14 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
 
         // rosu-pp does not handle varying clock rate
         return true;
-    } else if score.data.mods.contains_random() && score.mode == 0 {
+    } else if score.mode == 0 && score.data.mods.contains_random() {
         // rosu-pp does not handle the random mod in osu!standard
         return false;
     } else if score.mode == 0 && score.lazer && score.data.mods.contains_classic() {
         // osu-tools doesn't handle CL lazer scores correctly
+        return false;
+    } else if score.mode == 3 && score.data.mods.contains_invert() {
+        // rosu-pp does not handle the invert mod in osu!mania
         return false;
     }
 
@@ -354,7 +357,9 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
     };
 
     if let Err(err) = map.check_suspicion() {
-        progress.suspend(|| println!("[SUSPICIOUS] map_id={} ({err})", score.map_id));
+        if !skip_ignore(score.as_ref()) {
+            progress.suspend(|| println!("[SUSPICIOUS] map_id={} ({err})", score.map_id));
+        }
     }
 
     let mods = match score.data.mods.convert(mode) {
@@ -579,8 +584,12 @@ fn skip_ignore(score: &ArchivedDataScore) -> bool {
         2573164, // Frums - XNOR XNOR XNOR
     ];
 
-    const IGNORE_TKO: &[u32] = &[];
+    const IGNORE_TKO: &[u32] = &[
+        1904970, // Nanahira - Nana Party [Nanathon!!]
+    ];
+
     const IGNORE_CTB: &[u32] = &[];
+
     const IGNORE_MNA: &[u32] = &[];
 
     match score.mode {

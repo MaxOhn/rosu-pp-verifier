@@ -60,6 +60,10 @@ impl ArchivedGameMods {
         self.contains_acronym("RD")
     }
 
+    pub fn contains_invert(&self) -> bool {
+        self.contains_acronym("IN")
+    }
+
     pub fn convert(&self, mode: rosu_mods::GameMode) -> Result<rosu_mods::GameMods, String> {
         self.iter()
             .map(|m| {
