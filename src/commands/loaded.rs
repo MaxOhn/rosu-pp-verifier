@@ -4,6 +4,7 @@ use std::{
     fs::File,
     ops::ControlFlow,
     process::{Command, Stdio},
+    sync::{atomic::AtomicU64, atomic::Ordering, Arc},
     thread,
     time::{Duration, Instant},
 };
@@ -118,10 +119,14 @@ pub fn loaded(minutes: Option<u64>) {
         let progress = &progress;
         let scores_progress = &scores_progress;
 
+        // Shared across threads so that only one of them logs throughput per
+        // 300s window, instead of every thread printing its own line.
+        let last_print = Arc::new(AtomicU64::new(0));
+
         thread::scope(|scope| {
             for chunk in indices.chunks(chunk_len) {
                 let mut since_last = start.elapsed();
-                let mut last_print = Instant::now();
+                let last_print = last_print.clone();
 
                 scope.spawn(move || {
                     iterate_scores(
@@ -140,13 +145,25 @@ pub fn loaded(minutes: Option<u64>) {
 
                             // The progress bar does not draw when stderr is redirected
                             // to a file, so periodically log throughput instead.
-                            if last_print.elapsed() >= Duration::from_secs(300) {
+                            // Only one thread wins the compare-and-swap per window.
+                            let elapsed_ms = elapsed.as_millis() as u64;
+                            let last = last_print.load(Ordering::Relaxed);
+
+                            if elapsed_ms - last >= 300_000
+                                && last_print
+                                    .compare_exchange(
+                                        last,
+                                        elapsed_ms,
+                                        Ordering::Relaxed,
+                                        Ordering::Relaxed,
+                                    )
+                                    .is_ok()
+                            {
                                 eprintln!(
                                     "Progress: {elapsed:?} elapsed | checked {}/{}",
                                     scores_progress.count(),
                                     left,
                                 );
-                                last_print = Instant::now();
                             }
 
                             ControlFlow::Continue(())
