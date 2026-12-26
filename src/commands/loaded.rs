@@ -295,6 +295,18 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
 
     let map_path = format!("{}{}.osu", &*MAP_PATH, score.map_id);
 
+    // Open the map before spawning the C# child: a missing or unreadable
+    // beatmap is then skipped cleanly instead of the child throwing an
+    // unhandled exception that leaks to stderr.
+    let map = match Beatmap::from_path(&map_path) {
+        Ok(map) => map,
+        Err(err) => {
+            println!("Failed to open map at `{map_path}`: {err}");
+
+            return false;
+        }
+    };
+
     let stats = &score.data.stats;
     let max_stats = &score.data.max_stats;
     let lazer = score.lazer;
@@ -428,15 +440,6 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
         Ok(child) => child,
         Err(err) => {
             println!("Failed to spawn child: {err}");
-
-            return false;
-        }
-    };
-
-    let map = match Beatmap::from_path(&map_path) {
-        Ok(map) => map,
-        Err(err) => {
-            println!("Failed to open map at `{map_path}`: {err}");
 
             return false;
         }
