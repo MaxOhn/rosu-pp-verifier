@@ -4,8 +4,16 @@ use std::fmt;
 #[serde(default)]
 #[rkyv(compare(PartialEq))]
 pub struct Statistics {
-    pub perfect: u32,
-    pub great: u32,
+    // Signed: osu-tools computes a negative value here when a score's hit
+    // counts exceed the beatmap maximum (e.g. Classic-mod mania scores). Such
+    // scores are impossible and are ignored, since the is_eq comparison then
+    // fails on this field.
+    pub perfect: i32,
+    // Signed: osu-tools computes a negative value here when a score's hit
+    // counts exceed the beatmap maximum (e.g. anomalous catch scores with more
+    // misses than max combo). Such scores are impossible and are ignored, since
+    // the is_eq comparison then fails on this field.
+    pub great: i32,
     pub good: u32,
     pub ok: u32,
     pub meh: u32,
@@ -53,11 +61,11 @@ impl fmt::Debug for Statistics {
 
         let mut debug = f.debug_struct("Statistics");
 
-        if *perfect > 0 {
+        if *perfect != 0 {
             debug.field("perfect", perfect);
         }
 
-        if *great > 0 {
+        if *great != 0 {
             debug.field("great", great);
         }
 
