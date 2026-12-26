@@ -568,11 +568,7 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
 
                 if !skip_ignore(score_ref) {
                     progress.suspend(|| {
-                        println!(
-                            "[IGNORE] {score_ref:?} | Simulated: {:?} | {} | {rosu_str}",
-                            obj.statistics,
-                            cmd_str(&cmd),
-                        )
+                        println!("[IGNORE] {score_ref:?} | Simulated: {:?}", obj.statistics)
                     });
                 }
 
