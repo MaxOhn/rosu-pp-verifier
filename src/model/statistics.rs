@@ -13,21 +13,26 @@ pub struct Statistics {
     pub large_tick_hit: u32,
     pub small_tick_hit: u32,
     pub slider_tail_hit: u32,
-    // Never read but for osu!catch it might be negative sometime which
-    // indicates that we should ignore the score.
-    pub small_tick_miss: u32,
+    // Signed: osu-tools computes a negative value here when a score's tiny
+    // droplet count exceeds the beatmap maximum. Such scores are impossible
+    // and are ignored, since the is_eq comparison then fails on this field.
+    pub small_tick_miss: i32,
 }
 
 impl Statistics {
     pub fn is_eq(&self, other: &ArchivedStatistics, mode: u8, lazer: bool) -> bool {
-        if mode != 0 || lazer {
-            return self == other;
+        if mode == 0 {
+            // The osu simulate output only contains great/ok/meh/miss
+            // (plus slider_tail_hit for lazer scores). Large tick hits are
+            // passed as misses instead, so they can not be compared here.
+            self.great == other.great
+                && self.ok == other.ok
+                && self.meh == other.meh
+                && self.miss == other.miss
+                && (!lazer || self.slider_tail_hit == other.slider_tail_hit)
+        } else {
+            self == other
         }
-
-        self.great == other.great
-            && self.ok == other.ok
-            && self.meh == other.meh
-            && self.miss == other.miss
     }
 }
 
@@ -80,7 +85,7 @@ impl fmt::Debug for Statistics {
             debug.field("small_tick_hit", small_tick_hit);
         }
 
-        if *small_tick_miss > 0 {
+        if *small_tick_miss != 0 {
             debug.field("small_tick_miss", small_tick_miss);
         }
 
@@ -141,7 +146,7 @@ impl fmt::Debug for ArchivedStatistics {
             debug.field("small_tick_hit", small_tick_hit);
         }
 
-        if *small_tick_miss > 0 {
+        if *small_tick_miss != 0 {
             debug.field("small_tick_miss", small_tick_miss);
         }
 

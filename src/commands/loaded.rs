@@ -106,6 +106,7 @@ pub fn loaded(minutes: Option<u64>) {
         .with_style(style);
 
         let mut since_last = start.elapsed();
+        let mut last_print = Instant::now();
         let scores = ArchivedVec::as_slice_seal(scores);
         let scores = unsafe { scores.unseal_unchecked() };
 
@@ -125,6 +126,17 @@ pub fn loaded(minutes: Option<u64>) {
 
                             progress.inc((elapsed - since_last).as_millis() as u64);
                             since_last = elapsed;
+
+                            // The progress bar does not draw when stderr is redirected
+                            // to a file, so periodically log throughput instead.
+                            if last_print.elapsed() >= Duration::from_secs(300) {
+                                eprintln!(
+                                    "Progress: {elapsed:?} elapsed | checked {}/{}",
+                                    scores_progress.count(),
+                                    left,
+                                );
+                                last_print = Instant::now();
+                            }
 
                             ControlFlow::Continue(())
                         },
@@ -207,6 +219,23 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
         // score migration appends CL to every migrated legacy score, which
         // makes these rows invalid as sim input. Additionally, osu-tools'
         // CL handling is unreliable, so the mismatch is expected either way.
+        return false;
+    } else if score.mode == 0 && score.data.mods.contains_target_practice() {
+        // Skip all osu!standard scores with the Target Practice mod.
+        //
+        // TP (OsuModTargetPractice) replaces the beatmap's hit objects with
+        // circles placed on the map's beats at seeded-random positions and
+        // halves the approach rate. rosu-pp does not implement this beatmap
+        // generation, so the difficulty input differs and a mismatch is
+        // expected either way.
+        return false;
+    } else if score.mode == 0 && score.data.mods.contains_freeze_frame() {
+        // Skip all osu!standard scores with the FreezeFrame mod.
+        //
+        // FR (OsuModFreezeFrame) shifts each hit object's approach time by
+        // its offset since the last new combo, relying on combo state.
+        // rosu-pp does not support combo-dependent mods, so a mismatch is
+        // expected either way.
         return false;
     } else if score.mode == 3 && score.data.mods.contains_invert() {
         // rosu-pp does not handle the invert mod in osu!mania
@@ -635,6 +664,10 @@ mod progress {
 
         pub fn inc(&self) {
             self.repr.lock().unwrap().curr += 1;
+        }
+
+        pub fn count(&self) -> usize {
+            self.repr.lock().unwrap().curr
         }
     }
 
