@@ -262,8 +262,8 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
     } else if score.mode == 0 && score.data.mods.contains_random() {
         // rosu-pp does not handle the random mod in osu!standard
         return false;
-    } else if score.mode == 0 && score.data.mods.contains_classic() {
-        // Skip all osu!standard scores with the Classic mod.
+    } else if score.data.mods.contains_classic() {
+        // Skip all scores with the Classic mod, in every mode.
         //
         // Classic (ModClassic, acronym "CL") only exists in lazer (~2024+),
         // so stable-era plays can never have it. The server's legacy -> new
