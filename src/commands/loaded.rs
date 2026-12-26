@@ -105,18 +105,29 @@ pub fn loaded(minutes: Option<u64>) {
         )
         .with_style(style);
 
-        let mut since_last = start.elapsed();
-        let mut last_print = Instant::now();
         let scores = ArchivedVec::as_slice_seal(scores);
         let scores = unsafe { scores.unseal_unchecked() };
 
-        for indices in indices.chunks(scores.len().div_ceil(thread_count)) {
-            thread::scope(|scope| {
-                scope.spawn(|| {
+        // SAFETY handled by `Scores` wrapper + disjoint index chunks below.
+        let scores = Scores {
+            ptr: scores.as_mut_ptr(),
+            len: scores.len(),
+        };
+
+        let chunk_len = scores.len.div_ceil(thread_count);
+        let progress = &progress;
+        let scores_progress = &scores_progress;
+
+        thread::scope(|scope| {
+            for chunk in indices.chunks(chunk_len) {
+                let mut since_last = start.elapsed();
+                let mut last_print = Instant::now();
+
+                scope.spawn(move || {
                     iterate_scores(
                         scores,
-                        indices,
-                        &progress,
+                        chunk,
+                        progress,
                         || {
                             let elapsed = start.elapsed();
 
@@ -143,8 +154,8 @@ pub fn loaded(minutes: Option<u64>) {
                         || scores_progress.inc(),
                     );
                 });
-            });
-        }
+            }
+        });
 
         progress.finish();
     } else {
@@ -157,26 +168,47 @@ pub fn loaded(minutes: Option<u64>) {
         let scores = ArchivedVec::as_slice_seal(scores);
         let scores = unsafe { scores.unseal_unchecked() };
 
-        for indices in indices.chunks(scores.len().div_ceil(thread_count)) {
-            thread::scope(|scope| {
-                scope.spawn(|| {
+        // SAFETY handled by `Scores` wrapper + disjoint index chunks below.
+        let scores = Scores {
+            ptr: scores.as_mut_ptr(),
+            len: scores.len(),
+        };
+
+        let chunk_len = scores.len.div_ceil(thread_count);
+        let progress = &progress;
+
+        thread::scope(|scope| {
+            for chunk in indices.chunks(chunk_len) {
+                scope.spawn(move || {
                     iterate_scores(
                         scores,
-                        indices,
-                        &progress,
+                        chunk,
+                        progress,
                         || ControlFlow::Continue(()),
                         || progress.inc(1),
                     );
                 });
-            });
-        }
+            }
+        });
 
         progress.finish();
     }
 }
 
+/// Raw pointer to the mmap'd score array, made `Send` so it can be moved into
+/// thread scopes. SAFETY: the indices are a shuffled permutation partitioned
+/// into disjoint chunks, so no two threads ever dereference the same element.
+/// The pointee lives in the mmap (`input`), which outlives the scope.
+#[derive(Copy, Clone)]
+struct Scores {
+    ptr: *mut ArchivedDataScore,
+    len: usize,
+}
+
+unsafe impl Send for Scores {}
+
 fn iterate_scores<B, A>(
-    scores: &mut [ArchivedDataScore],
+    scores: Scores,
     indices: &[u32],
     progress: &ProgressBar,
     mut before: B,
@@ -186,7 +218,9 @@ fn iterate_scores<B, A>(
     A: FnMut(),
 {
     for i in indices {
-        let score = Seal::new(&mut scores[*i as usize]);
+        // SAFETY: `i` indexes into the original array, and each thread owns a
+        // disjoint chunk of indices, so this reference is unique.
+        let score = Seal::new(unsafe { &mut *scores.ptr.add(*i as usize) });
 
         if let ControlFlow::Break(()) = before() {
             return;
