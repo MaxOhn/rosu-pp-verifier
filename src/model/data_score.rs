@@ -30,6 +30,30 @@ impl<T: DeserializeOwned> Visitor<'_> for JsonData<T> {
     }
 }
 
+/// Classification of a score's verification state, persisted in the archive.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize, rkyv::Archive, rkyv::Serialize,
+)]
+#[rkyv(derive(Debug))]
+pub enum ScoreStatus {
+    #[default]
+    Unchecked,
+    /// Passed the bit-exact comparison (or intentionally skipped, e.g.
+    /// varying clock rate).
+    Done,
+    /// The archived hit results do not match the simulated ones; the score is
+    /// never worth re-running (e.g. the catch stat mismatch bucket).
+    HitResultMismatch,
+    /// The score's mods cannot be converted (rosu-mods gap, e.g.
+    /// `fail_on_slider_tail` or `max_cursor_size`); never worth re-running.
+    Unsupported,
+}
+
+// SAFETY: The archived form of `ScoreStatus` is `repr(u8)` and so always
+// consists of a single well-defined byte. This allows mutable access through
+// `rkyv::seal::Seal` (which requires `NoUndef + Unpin`).
+unsafe impl rkyv::traits::NoUndef for ArchivedScoreStatus {}
+
 const_assert!(mem::align_of::<ArchivedDataScore>() <= MAX_ALIGN);
 
 #[derive(serde::Deserialize, rkyv::Archive, rkyv::Serialize)]
@@ -74,7 +98,7 @@ pub struct DataScore {
     #[serde(rename = "build_id", deserialize_with = "deserialize_build_id")]
     pub lazer: bool,
     #[serde(default)]
-    pub checked: bool,
+    pub status: ScoreStatus,
 }
 
 fn deserialize_build_id<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
@@ -105,4 +129,55 @@ pub struct Data {
     pub stats: Statistics,
     #[serde(rename = "maximum_statistics")]
     pub max_stats: Statistics,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rkyv::rancor::Panic;
+
+    /// The old schema, kept only to verify that the archive written with
+    /// `checked: bool` is byte-identical to the one written with
+    /// `status: ScoreStatus`.
+    #[derive(rkyv::Archive, rkyv::Serialize)]
+    struct OldSchema {
+        checked: bool,
+    }
+
+    #[derive(rkyv::Archive, rkyv::Serialize)]
+    struct NewSchema {
+        status: ScoreStatus,
+    }
+
+    #[test]
+    fn status_is_byte_compatible_with_old_checked_bool() {
+        assert_eq!(
+            mem::size_of::<ArchivedOldSchema>(),
+            mem::size_of::<ArchivedNewSchema>()
+        );
+        assert_eq!(
+            mem::align_of::<ArchivedOldSchema>(),
+            mem::align_of::<ArchivedNewSchema>()
+        );
+
+        for (old, new) in [
+            (
+                OldSchema { checked: false },
+                NewSchema {
+                    status: ScoreStatus::Unchecked,
+                },
+            ),
+            (
+                OldSchema { checked: true },
+                NewSchema {
+                    status: ScoreStatus::Done,
+                },
+            ),
+        ] {
+            let old_bytes = rkyv::api::high::to_bytes::<Panic>(&old).unwrap();
+            let new_bytes = rkyv::api::high::to_bytes::<Panic>(&new).unwrap();
+
+            assert_eq!(old_bytes.as_slice(), new_bytes.as_slice());
+        }
+    }
 }

@@ -26,7 +26,7 @@ use rosu_pp::{
 
 use crate::{
     model::{
-        data_score::ArchivedDataScore,
+        data_score::{ArchivedDataScore, ArchivedScoreStatus},
         mode::{Catch, Mania, Osu, Taiko},
         mods::ArchivedGameModSettingValue,
         object::{ArchivableSimulateObject, SimulateAttributes, SimulateObject},
@@ -53,7 +53,11 @@ impl Done {
         };
 
         let scores = rkyv::access::<ArchivedVec<ArchivedDataScore>, Panic>(&input).always_ok();
-        let done = scores.iter().filter(|score| score.checked).count();
+
+        let done = scores
+            .iter()
+            .filter(|score| matches!(score.status, ArchivedScoreStatus::Done))
+            .count();
 
         Self {
             count: done,
@@ -253,11 +257,11 @@ fn iterate_scores<B, A>(
 
 /// Returns whether the progress bar should be incremented.
 fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -> bool {
-    if score.checked {
+    if !matches!(score.status, ArchivedScoreStatus::Unchecked) {
         return false;
     } else if score.data.mods.varying_clock_rate() {
-        munge!(let ArchivedDataScore { mut checked, .. } = score);
-        *checked = true;
+        munge!(let ArchivedDataScore { mut status, .. } = score);
+        *status = ArchivedScoreStatus::Done;
 
         // rosu-pp does not handle varying clock rate
         return true;
@@ -456,6 +460,12 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
     let mods = match score.data.mods.convert(mode) {
         Ok(mods) => mods,
         Err(err) => {
+            // rosu-mods cannot represent this score's mods (e.g.
+            // `fail_on_slider_tail` or `max_cursor_size`); re-running would
+            // never succeed, so mark the score as permanently unsupported.
+            munge!(let ArchivedDataScore { mut status, .. } = score);
+            *status = ArchivedScoreStatus::Unsupported;
+
             println!("Failed to convert mods: {err}");
 
             return false;
@@ -594,6 +604,11 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
                     });
                 }
 
+                // The archived hit results do not match the simulation; the
+                // score can never match bit-exactly, so do not re-run it.
+                munge!(let ArchivedDataScore { mut status, .. } = score);
+                *status = ArchivedScoreStatus::HitResultMismatch;
+
                 return false;
             }
 
@@ -608,8 +623,8 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
 
                 false
             } else {
-                munge!(let ArchivedDataScore { mut checked, .. } = score);
-                *checked = true;
+                munge!(let ArchivedDataScore { mut status, .. } = score);
+                *status = ArchivedScoreStatus::Done;
 
                 true
             }
