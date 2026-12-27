@@ -125,7 +125,6 @@ pub fn loaded(minutes: Option<u64>) {
 
         thread::scope(|scope| {
             for chunk in indices.chunks(chunk_len) {
-                let mut since_last = start.elapsed();
                 let last_print = last_print.clone();
 
                 scope.spawn(move || {
@@ -140,8 +139,11 @@ pub fn loaded(minutes: Option<u64>) {
                                 return ControlFlow::Break(());
                             }
 
-                            progress.inc((elapsed - since_last).as_millis() as u64);
-                            since_last = elapsed;
+                            // Set to the actual wall-clock elapsed instead of
+                            // accumulating per-thread deltas: all threads run
+                            // concurrently, so summing their deltas would advance
+                            // the time bar ~thread_count times too fast.
+                            progress.set_position(elapsed.as_millis() as u64);
 
                             // The progress bar does not draw when stderr is redirected
                             // to a file, so periodically log throughput instead.
