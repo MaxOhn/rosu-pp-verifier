@@ -144,7 +144,7 @@ fn simulate(simulate_object: Seal<'_, ArchivedSimulateObject>, mods: &str) {
         None
     }
 
-    let path = format!("{}{}.osu", &*MAP_PATH, simulate_object.beatmap_id);
+    let path = format!("{}{}.osu", *MAP_PATH, simulate_object.beatmap_id);
     let mode = simulate_object.mode();
 
     let Some(output) = execute_command(&path, mode, mods) else {

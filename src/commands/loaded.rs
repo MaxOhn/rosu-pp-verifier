@@ -295,7 +295,7 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
         return false;
     }
 
-    let map_path = format!("{}{}.osu", &*MAP_PATH, score.map_id);
+    let map_path = format!("{}{}.osu", *MAP_PATH, score.map_id);
 
     // Open the map before spawning the C# child: a missing or unreadable
     // beatmap is then skipped cleanly instead of the child throwing an

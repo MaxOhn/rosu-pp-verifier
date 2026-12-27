@@ -25,7 +25,7 @@ impl RecentBeatmap {
             return Some(&self.inner.as_ref().unwrap().map);
         }
 
-        let path = format!("{}{map_id}.osu", &*MAP_PATH);
+        let path = format!("{}{map_id}.osu", *MAP_PATH);
 
         match Beatmap::from_path(&path) {
             Ok(map) => Some(&self.inner.insert(Inner { map_id, map }).map),

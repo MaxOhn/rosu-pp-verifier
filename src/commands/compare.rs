@@ -87,7 +87,7 @@ pub fn compare() {
 }
 
 fn assert_eq(simulate_object: &ArchivedSimulateObject, map: &Beatmap) -> Result<(), NotEq> {
-    let path = format!("{}{}.osu", &*MAP_PATH, simulate_object.beatmap_id);
+    let path = format!("{}{}.osu", *MAP_PATH, simulate_object.beatmap_id);
 
     macro_rules! match_attrs {
         ( $(
