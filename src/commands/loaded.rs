@@ -38,7 +38,7 @@ use crate::{
 use self::progress::ScoresProgress;
 
 struct Done {
-    count: usize,
+    counts: [usize; 8],
     total: usize,
 }
 
@@ -54,27 +54,33 @@ impl Done {
 
         let scores = rkyv::access::<ArchivedVec<ArchivedDataScore>, Panic>(&input).always_ok();
 
-        let done = scores
-            .iter()
-            .filter(|score| matches!(score.status, ArchivedScoreStatus::Done))
-            .count();
+        let mut counts = [0_usize; 8];
+
+        for score in scores.iter() {
+            counts[score.status as usize] += 1;
+        }
 
         Self {
-            count: done,
+            counts,
             total: scores.len(),
         }
     }
 }
 
 pub fn loaded(minutes: Option<u64>) {
-    let Done { count, total } = Done::new();
+    let Done { counts, total } = Done::new();
+    let done = counts[ArchivedScoreStatus::Done as usize];
 
     eprintln!(
-        "Done: {count}/{total} ({:.4})%",
-        ((count * 100) as f64 / total as f64)
+        "Done: {done}/{total} ({percent:.4})%\n\
+        Hitresult mismatch: {mismatch}\n\
+        Unsupported: {unsupported}",
+        percent = ((done * 100) as f64 / total as f64),
+        mismatch = counts[ArchivedScoreStatus::HitResultMismatch as usize],
+        unsupported = counts[ArchivedScoreStatus::Unsupported as usize],
     );
 
-    let left = total - count;
+    let left = total - done;
 
     if !cfg!(debug_assertions) {
         panic!("Do not compare scores on release mode");
@@ -508,7 +514,12 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
                 })
                 .large_tick_hits(stats.large_tick_hit.to_native()))
             .calculate() else {
-                println!("Failed to convert map at `{map_path}` to Osu");
+                progress.suspend(|| {
+                    println!(
+                        "Failed to convert map at `{map_path}` to Osu: {:?}",
+                        score.as_ref()
+                    );
+                });
 
                 return false;
             };
@@ -523,7 +534,12 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
                 .n100(stats.ok.to_native())
                 .misses(stats.miss.to_native()))
             .calculate() else {
-                println!("Failed to convert map at `{map_path}` to Taiko");
+                progress.suspend(|| {
+                    println!(
+                        "Failed to convert map at `{map_path}` to Taiko: {:?}",
+                        score.as_ref()
+                    );
+                });
 
                 return false;
             };
@@ -539,7 +555,12 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
                 .tiny_droplets(stats.small_tick_hit.to_native())
                 .misses(stats.miss.to_native()))
             .calculate() else {
-                println!("Failed to convert map at `{map_path}` to Catch");
+                progress.suspend(|| {
+                    println!(
+                        "Failed to convert map at `{map_path}` to Catch: {:?}",
+                        score.as_ref()
+                    );
+                });
 
                 return false;
             };
@@ -557,7 +578,12 @@ fn calculate_score(score: Seal<'_, ArchivedDataScore>, progress: &ProgressBar) -
                 .n50(stats.meh.to_native())
                 .misses(stats.miss.to_native()))
             .calculate() else {
-                println!("Failed to convert map at `{map_path}` to Mania");
+                progress.suspend(|| {
+                    println!(
+                        "Failed to convert map at `{map_path}` to Mania: {:?}",
+                        score.as_ref()
+                    );
+                });
 
                 return false;
             };

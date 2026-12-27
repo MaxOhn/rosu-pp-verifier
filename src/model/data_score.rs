@@ -32,9 +32,9 @@ impl<T: DeserializeOwned> Visitor<'_> for JsonData<T> {
 
 /// Classification of a score's verification state, persisted in the archive.
 #[derive(
-    Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize, rkyv::Archive, rkyv::Serialize,
+    Copy, Clone, Debug, PartialEq, Eq, Default, serde::Deserialize, rkyv::Archive, rkyv::Serialize,
 )]
-#[rkyv(derive(Debug))]
+#[rkyv(derive(Copy, Clone, Debug))]
 pub enum ScoreStatus {
     #[default]
     Unchecked,
