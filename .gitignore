@@ -5,3 +5,5 @@ expanded.rs
 *.rkyv
 *.txt
 .env
+logs/
+scripts/
